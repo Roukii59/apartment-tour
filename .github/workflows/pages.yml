@@ -23,6 +23,10 @@ jobs:
           for m in re.findall(r'<(?:script|iframe|link)[^>]*netlify[^>]*>', s, re.I): print('host badge:', m[:300])
           s = re.sub(r'<script[^>]*netlify[^>]*>.*?</script>', '', s, flags=re.S | re.I)
           assert '<title>Apartment tour</title>' in s and 'window.GLB="' in s and len(s) > 14000000, len(s)
+          # phones with a pen or a mouse still get the touch controls
+          s = s.replace("touch=matchMedia('(pointer:coarse)').matches;", "touch=matchMedia('(pointer:coarse)').matches||/Android|iPhone|iPad/.test(navigator.userAgent);")
+          s = s.replace('@media(pointer:coarse){#x{opacity:0}}\n', '@media(pointer:coarse){#x{opacity:0}}.touch #x{opacity:0}\n')
+          assert 'Android|iPhone' in s
           open('site/index.html', 'w', encoding='utf8').write(s)
           print('size', len(s), 'end', s[-200:])
           PY
