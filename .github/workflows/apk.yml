@@ -1,0 +1,35 @@
+name: Build APK
+on:
+  push:
+    paths: ['android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash android/build.sh
+      - run: sudo chmod 666 /dev/kvm
+      - name: Try it on an Android phone emulator, offline
+        id: test
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
+          script: bash android/test.sh
+      - name: Put the APK and the test pictures online
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk android/apartment-tour.apk --title "Apartment tour for Android" --notes "Download apartment-tour.apk and open it on the phone."
+          if ls shot*.png; then
+            git config user.name bot; git config user.email bot@users.noreply.github.com
+            git checkout --orphan test-pictures; git rm -rfq --cached .; git add -f shot*.png log.txt; git commit -qm "test pictures"; git push -qf origin test-pictures
+          fi
