@@ -1,0 +1,33 @@
+name: Publish game
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - name: Get the game
+        run: |
+          mkdir site
+          curl -fsSL --compressed https://melodious-tartufo-856acd.netlify.app/ -o in.html
+          python3 - <<'PY'
+          import re
+          s = open('in.html', encoding='utf8').read()
+          for m in re.findall(r'<(?:script|iframe|link)[^>]*netlify[^>]*>', s, re.I): print('host badge:', m[:300])
+          s = re.sub(r'<script[^>]*netlify[^>]*>.*?</script>', '', s, flags=re.S | re.I)
+          assert '<title>Apartment tour</title>' in s and 'window.GLB="' in s and len(s) > 14000000, len(s)
+          open('site/index.html', 'w', encoding='utf8').write(s)
+          print('size', len(s), 'end', s[-200:])
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: d
+        uses: actions/deploy-pages@v4
